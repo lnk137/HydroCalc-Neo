@@ -27,6 +27,8 @@ module.exports = {
     ignore: [
       /^\/(?:native|build|dist|out|tests|docs|scripts|HC-FrontEnd|README.assets|packaging|\.git|\.idea)(?:\/|$)/,
       /(?:^|\/)(?:AGENTS|CLAUDE|GEMINI)\.md$/i,
+      /^\/README(?:\.zh-CN)?\.md$/i,
+      /^\/\.github(?:\/|$)/,
       /^\/package-lock\.json$/,
     ],
   },

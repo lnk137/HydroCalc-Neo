@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="packaging/HydroCalc.png" width="112" alt="HydroCalc Neo 标志">
+  <img src="packaging/HydroCalc.png" width="112" alt="HydroCalc 标志">
 </p>
 
-<h1 align="center">HydroCalc Neo</h1>
+<h1 align="center">HydroCalc</h1>
 
 <p align="center">用于分析土壤染色剖面优先流的桌面软件。</p>
 
@@ -14,7 +14,7 @@
 
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-![HydroCalc Neo 分析界面，显示分色土壤剖面、深度曲线和分析指标](docs/media/analysis-workspace.png)
+![HydroCalc 分析界面，显示分色土壤剖面、深度曲线和分析指标](docs/media/analysis-workspace.png)
 
 *截图和动图均使用合成土壤剖面。*
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="packaging/HydroCalc.png" width="112" alt="HydroCalc Neo logo">
+  <img src="packaging/HydroCalc.png" width="112" alt="HydroCalc logo">
 </p>
 
-<h1 align="center">HydroCalc Neo</h1>
+<h1 align="center">HydroCalc</h1>
 
 <p align="center">A desktop app for analyzing preferential flow in stained soil profiles.</p>
 
@@ -14,7 +14,7 @@
 
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-![HydroCalc Neo showing a color-coded soil profile, depth curves, and analysis indicators](docs/media/analysis-workspace.png)
+![HydroCalc showing a color-coded soil profile, depth curves, and analysis indicators](docs/media/analysis-workspace.png)
 
 *The screenshots and demos use synthetic soil profiles.*
 
@@ -23,7 +23,7 @@
 - **Calibrate and segment.** Enter the profile's measured width and depth. Import a stained PNG or JPEG and adjust HSV thresholds and denoising, or analyze a black-on-white mask directly.
 - **Inspect preferential flow.** Measure stained area, preferential flow percentage, matrix flow depth, and maximum staining depth. Compare the original image, binary mask, reference lines, and K-means results.
 - **Explore the wetting zone.** View the stained profile and depth curve on a shared scale. Drag the wetting boundary to preview how deep percolation loss (RDPR), irrigation efficiency (Ea), and effective storage (Es) change. Pin depths to compare them.
-- **Run batches and revisit results.** Import multiple images or an entire folder, check each item's status, and open earlier results with their saved settings. Settings, images, and history stay on your device. HydroCalc Neo reads data from the previous desktop version.
+- **Run batches and revisit results.** Import multiple images or an entire folder, check each item's status, and open earlier results with their saved settings. Settings, images, and history stay on your device. HydroCalc reads data from the previous desktop version.
 - **Export the data you need.** Save images and profile figures as PNG, indicators and depth profiles as CSV, pixel matrices as Excel, or an entire batch as a ZIP with a summary CSV.
 
 See the [metric definitions](docs/METRICS.md) for formulas and units.
