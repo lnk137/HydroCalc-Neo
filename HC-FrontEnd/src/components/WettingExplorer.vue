@@ -11,6 +11,7 @@ import type { Analysis } from "../types";
 import { analysisName, format, imageUrl, report } from "../state";
 import { t } from "../i18n";
 import { wettingProfile } from "../wetting";
+import { rasterizeFigure, saveFigure } from "../figures";
 
 const props = defineProps<{
   record: Analysis;
@@ -287,38 +288,14 @@ async function exportFigure() {
     await nextTick();
     const clone = drawing.value!.cloneNode(true) as SVGSVGElement;
     clone.querySelectorAll("[data-hover]").forEach((node) => node.remove());
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("viewBox", "0 0 1000 760");
     clone.removeAttribute("class");
     clone.setAttribute(
       "style",
       "font-family:Arial,'Microsoft YaHei',sans-serif",
     );
-    const serialized = new XMLSerializer().serializeToString(clone);
-    const blob = new Blob([serialized], {
-      type: "image/svg+xml",
-    });
-    const url = URL.createObjectURL(blob);
-    try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = 2000;
-      canvas.height = 1520;
-      canvas.getContext("2d")!.drawImage(image, 0, 0, 2000, 1520);
-      const data = canvas.toDataURL("image/png");
-      if (window.hydrocalc?.exportFigure) {
-        await window.hydrocalc.exportFigure(data);
-      } else {
-        const link = document.createElement("a");
-        link.href = data;
-        link.download = "hydrocalc-wetting-figure.png";
-        link.click();
-      }
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const data = await rasterizeFigure(clone, 2000, 1520);
+    await saveFigure(data, "wetting");
   } catch (error) {
     report(error);
   } finally {

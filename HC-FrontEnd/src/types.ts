@@ -1,3 +1,5 @@
+export type FigureKind = "wetting" | "comparison";
+
 export interface Settings {
   language: "zh-CN" | "en-US" | "system";
   theme: "system" | "light" | "dark";
@@ -65,6 +67,7 @@ declare global {
     hydrocalc?: {
       exportFigure: (
         data: string,
+        kind?: FigureKind,
       ) => Promise<{ saved?: boolean; cancelled?: boolean }>;
       exportBatch: (
         ids: string[],

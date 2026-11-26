@@ -4,6 +4,7 @@ import { onMounted, watch } from "vue";
 import Icon from "./components/Icon.vue";
 import AnalysisView from "./views/AnalysisView.vue";
 import HistoryView from "./views/HistoryView.vue";
+import ImplicationView from "./views/ImplicationView.vue";
 import SettingsView from "./views/SettingsView.vue";
 import { applyTheme, dirty, initialize, scheduleSave, state } from "./state";
 
@@ -60,6 +61,13 @@ onMounted(() => {
           }}</span>
         </button>
         <button
+          :class="{ active: state.page === 'implication' }"
+          :title="t('nav.implication')"
+          @click="state.page = 'implication'"
+        >
+          <Icon name="bars" />{{ t("nav.implication") }}
+        </button>
+        <button
           :class="{ active: state.page === 'settings' }"
           @click="state.page = 'settings'"
         >
@@ -96,6 +104,7 @@ onMounted(() => {
       <template v-if="state.info">
         <AnalysisView v-if="state.page === 'analysis'" />
         <HistoryView v-else-if="state.page === 'history'" />
+        <ImplicationView v-else-if="state.page === 'implication'" />
         <SettingsView v-else />
       </template>
       <div v-else class="initial-loading">

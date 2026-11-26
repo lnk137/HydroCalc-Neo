@@ -222,7 +222,7 @@ async function start() {
       saved: true,
     };
   });
-  ipcMain.handle("hydrocalc:export-figure", async (event, data) => {
+  ipcMain.handle("hydrocalc:export-figure", async (event, data, kind = "wetting") => {
     trusted(event);
     // 只接收有大小上限的 PNG 数据，解码后核对文件签名。
     if (typeof data !== "string" || data.length > 32 * 1024 * 1024)
@@ -233,8 +233,15 @@ async function start() {
     const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     if (!content.subarray(0, 8).equals(signature))
       throw new Error("errors.export");
+
+    // 从固定的图版类型选择默认文件名，渲染层只提供图片内容。
+    if (!["wetting", "comparison"].includes(kind))
+      throw new Error("errors.export");
+    const filename = kind === "comparison"
+      ? "hydrocalc-implication.png"
+      : "hydrocalc-wetting-figure.png";
     const result = await dialog.showSaveDialog(window, {
-      defaultPath: "hydrocalc-wetting-figure.png",
+      defaultPath: filename,
       filters: [
         {
           name: "PNG",

@@ -3,7 +3,7 @@ import type { Analysis, BatchItem, Bootstrap, Settings } from "./types";
 import { i18n, setLanguage, t } from "./i18n";
 
 export const state = reactive({
-  page: "analysis" as "analysis" | "history" | "settings",
+  page: "analysis" as "analysis" | "history" | "implication" | "settings",
   info: null as Bootstrap | null,
   settings: null as Settings | null,
   draft: null as Settings | null,

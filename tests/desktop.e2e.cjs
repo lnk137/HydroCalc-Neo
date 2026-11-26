@@ -497,6 +497,56 @@ async function run() {
     });
     assert.ok((await page.locator(".batch-status.cancelled").count()) > 0);
     console.log("Batch backpressure and cancellation passed");
+
+    // 用现有历史生成三图九柱的对比图，并经原生 IPC 写出实际 PNG。
+    await page.locator("nav").getByRole("button", {
+      name: "Implication",
+      exact: true,
+    }).click();
+    const rows = page.locator(".comparison-records tbody tr");
+    const treatments = ["NT-1（免耕）", "RD-1（垄耕）", "CM-1（秸秆覆盖）"];
+    for (let index = 0; index < treatments.length; index++) {
+      const row = rows.nth(index);
+      const label = treatments[index];
+      await row.getByRole("button", {
+        name: /^Rename image /,
+      }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox").fill(label);
+      await dialog.getByRole("button", {
+        name: "Save name",
+      }).click();
+      await row.getByRole("checkbox", {
+        name: "Select " + label,
+        exact: true,
+      }).check();
+    }
+    await page.getByRole("button", {
+      name: "Generate chart",
+    }).click();
+    const chart = page.locator(".comparison-drawing svg");
+    await chart.locator("tspan").last().waitFor();
+    assert.deepEqual(await chart.locator("tspan").allTextContents(), treatments);
+    assert.equal(await chart.locator("g > g > g > rect").count(), 9);
+
+    // 检查文件签名和 2400 px 导出宽度，避免只测试按钮反馈。
+    const comparisonPath = path.join(outputDir, "implication.png");
+    await application.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = async () => ({
+        canceled: false,
+        filePath: target,
+      });
+    }, comparisonPath);
+    await page.getByRole("button", {
+      name: "Export PNG",
+    }).click();
+    await page.getByRole("status").filter({
+      hasText: "File saved",
+    }).waitFor();
+    const png = fs.readFileSync(comparisonPath);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(16), 2400);
+    console.log("Implication image naming, grouped chart and PNG export passed");
     assert.deepEqual(errors, []);
     console.log(
       "Autosave, range slider, localization, dark mode, ZIP export and restart recovery passed",
