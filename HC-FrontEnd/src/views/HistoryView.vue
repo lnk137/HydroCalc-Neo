@@ -2,7 +2,9 @@
 import { t } from "../i18n";
 import { computed, onMounted, ref } from "vue";
 import Icon from "../components/Icon.vue";
+import AnalysisNameDialog from "../components/AnalysisNameDialog.vue";
 import {
+  analysisName,
   date,
   format,
   imageUrl,
@@ -18,11 +20,15 @@ const query = ref("");
 const selected = ref<string[]>([]);
 const confirming = ref(false);
 const removing = ref(false);
-const records = computed(() =>
-  state.history.filter((record) =>
-    record.name.toLowerCase().includes(query.value.toLowerCase()),
-  ),
-);
+const nameDialog = ref<InstanceType<typeof AnalysisNameDialog>>();
+const records = computed(() => {
+  // 已命名图片可通过标签或导入时的文件名查找。
+  const search = query.value.trim().toLowerCase();
+  return state.history.filter((record) => {
+    const name = analysisName(record).toLowerCase();
+    return name.includes(search) || record.name.toLowerCase().includes(search);
+  });
+});
 const selectable = computed(() =>
   records.value.filter(
     (record) => !["queued", "running"].includes(record.status),
@@ -132,7 +138,7 @@ onMounted(() => {
                 type="checkbox"
                 :value="record.id"
                 :disabled="['running', 'queued'].includes(record.status)"
-                :aria-label="t('history.select', { name: record.name })"
+                :aria-label="t('history.select', { name: analysisName(record) })"
               />
             </td>
             <td>
@@ -143,7 +149,9 @@ onMounted(() => {
                   alt=""
                 /><span v-else class="history-placeholder"
                   ><Icon name="image" /></span
-                ><strong>{{ record.name }}</strong>
+                ><strong :title="analysisName(record)">{{
+                  analysisName(record)
+                }}</strong>
               </button>
             </td>
             <td>
@@ -167,10 +175,19 @@ onMounted(() => {
                     : t("history.running")
               }}</span>
             </td>
-            <td>
+            <td class="record-actions">
+              <button
+                v-if="record.status === 'completed' || record.status === 'failed'"
+                class="icon-button"
+                :aria-label="t('imageLabel.edit') + ' ' + analysisName(record)"
+                :title="t('imageLabel.edit')"
+                @click="nameDialog?.open(record)"
+              >
+                <Icon name="edit" :size="16" />
+              </button>
               <button
                 class="icon-button"
-                :aria-label="t('history.open', { name: record.name })"
+                :aria-label="t('history.open', { name: analysisName(record) })"
                 @click="selectAnalysis(record.id)"
               >
                 <Icon name="arrow" :size="17" />
@@ -187,5 +204,6 @@ onMounted(() => {
         {{ t("history.first") }}
       </button>
     </div>
+    <AnalysisNameDialog ref="nameDialog" />
   </div>
 </template>

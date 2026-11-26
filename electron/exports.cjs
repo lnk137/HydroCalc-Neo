@@ -5,6 +5,7 @@ const { zip } = require("fflate");
 const { loadSettings } = require("./settings.cjs");
 const syncFs = require("node:fs");
 const archiver = require("archiver");
+const { analysisName, safeFileStem, csvName } = require("./analysis-name.cjs");
 
 async function exportBatch(repository, identifiers, target) {
   // 批量包使用流式归档，不把整个图片批次读入主进程内存。
@@ -51,7 +52,7 @@ async function exportBatch(repository, identifiers, target) {
   ];
   const rows = [
     "filename,status,error,root_zone_status,planned_wetting_depth_cm,total_depth_cm," +
-      columns.join(","),
+      columns.join(",") + ",image_name",
   ];
   const configuration = loadSettings(repository.directory);
   const imageNames = [
@@ -67,23 +68,19 @@ async function exportBatch(repository, identifiers, target) {
   for (let index = 0; index < records.length; index++) {
     const record = records[index];
     // 文件名做跨平台清理并加序号，同名图片也不会覆盖；CSV 文件名防止公式注入。
-    const name = record.name
-      .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
-      .replace(/[. ]+$/, "")
-      .slice(0, 100);
-    const folder = `${String(index + 1).padStart(4, "0")}-${name || "image"}`;
-    let cell = record.name;
-    if (/^[=+@-]/.test(cell)) cell = "'" + cell;
-    cell = '"' + cell.replaceAll('"', '""') + '"';
+    const displayName = analysisName(record);
+    const name = safeFileStem(displayName);
+    const folder = `${String(index + 1).padStart(4, "0")}-${name}`;
     rows.push(
       [
-        cell,
+        csvName(record.name),
         record.status,
         record.error || "",
         record.root_zone?.status || "not_computed",
         record.root_zone?.root_depth_cm ?? "",
         record.root_zone?.total_depth_cm ?? "",
         ...columns.map((column) => record.metrics?.[column] ?? ""),
+        csvName(displayName),
       ].join(","),
     );
     archive.append(JSON.stringify(record, null, 2), {
@@ -154,6 +151,10 @@ async function exportFile(repository, identifier, kind) {
   const record = repository.get(identifier);
   if (record.status !== "completed") throw new Error("errors.notCompleted");
   const directory = repository.folder(identifier);
+  // 自定义标签进入下载文件名，保留原有默认前缀供未命名记录使用。
+  const stem = record.label
+    ? "hydrocalc-" + safeFileStem(record.label)
+    : "hydrocalc";
   const images = [
     "original",
     "mask",
@@ -166,7 +167,7 @@ async function exportFile(repository, identifier, kind) {
     const content = await fs.readFile(path.join(directory, kind + ".png"));
     return {
       content,
-      filename: `hydrocalc-${kind}.png`,
+      filename: `${stem}-${kind}.png`,
       type: "image/png",
     };
   }
@@ -174,14 +175,14 @@ async function exportFile(repository, identifier, kind) {
     const filename = await matrixFile(directory);
     return {
       content: await fs.readFile(filename),
-      filename: "hydrocalc-matrix.xlsx",
+      filename: `${stem}-matrix.xlsx`,
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     };
   }
   if (kind === "profile") {
     return {
       content: await fs.readFile(path.join(directory, "profile.csv")),
-      filename: "hydrocalc-profile.csv",
+      filename: `${stem}-profile.csv`,
       type: "text/csv",
     };
   }
@@ -195,9 +196,11 @@ async function exportFile(repository, identifier, kind) {
       `planned_wetting_depth_cm,${record.root_zone?.root_depth_cm ?? ""}`,
     );
     rows.push(`total_depth_cm,${record.root_zone?.total_depth_cm ?? ""}`);
+    const displayName = analysisName(record);
+    rows.push(`image_name,${csvName(displayName)}`);
     return {
       content: Buffer.from("\ufeffindicator,value\n" + rows.join("\n")),
-      filename: "hydrocalc-metrics.csv",
+      filename: `${stem}-metrics.csv`,
       type: "text/csv",
     };
   }
@@ -234,7 +237,7 @@ async function exportFile(repository, identifier, kind) {
   });
   return {
     content,
-    filename: "hydrocalc-analysis.zip",
+    filename: `${stem}-analysis.zip`,
     type: "application/zip",
   };
 }

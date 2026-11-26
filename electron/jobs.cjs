@@ -13,7 +13,7 @@ class Jobs {
     this.closed = false;
   }
 
-  submit(content, name, settings) {
+  submit(content, name, settings, label) {
     // 限制队列内存和并行 CPU 使用，每个任务使用自己的输入与配置快照。
     if (this.closed) throw new Error("errors.closing");
     if (this.queue.length + (this.child ? 1 : 0) >= 4)
@@ -31,6 +31,8 @@ class Jobs {
       settings: structuredClone(settings),
       algorithm_version: "2.4-planned-wetting",
     };
+    // 重新分析沿用原记录的显示标签，普通导入仍以文件名显示。
+    if (label) record.label = label;
     this.repository.put(record);
     this.queue.push(record);
     this.next();

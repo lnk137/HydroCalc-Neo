@@ -7,7 +7,9 @@ import WettingExplorer from "../components/WettingExplorer.vue";
 import DepthResponse from "../components/DepthResponse.vue";
 import DepthChart from "../components/DepthChart.vue";
 import BatchQueue from "../components/BatchQueue.vue";
+import AnalysisNameDialog from "../components/AnalysisNameDialog.vue";
 import {
+  analysisName,
   analyzeAtDepth,
   analyzeFiles,
   busy,
@@ -31,6 +33,11 @@ const explorer = ref<InstanceType<typeof WettingExplorer>>();
 const pendingDepth = ref<{ id: string; depth: number }>();
 const automaticResult = ref<string>();
 const record = computed(() => state.active);
+const nameDialog = ref<InstanceType<typeof AnalysisNameDialog>>();
+const displayName = computed(() => {
+  const entry = record.value;
+  return entry ? analysisName(entry) : "";
+});
 // 按历史快照显示当时的算法，缺少新字段的旧结果仍可打开和导出。
 const processingSettings = computed(
   () => record.value?.settings || state.settings,
@@ -437,9 +444,19 @@ async function download() {
               ? t("analysis.running")
               : t("analysis.ready")
         }}<span class="context-divider"></span
-        ><span class="context-filename">{{
-          record?.name || t("analysis.noFile")
+        ><span class="context-filename" :title="displayName">{{
+          displayName || t("analysis.noFile")
         }}</span>
+        <button
+          v-if="record && (completed || record.status === 'failed')"
+          class="icon-button"
+          :disabled="busy"
+          :aria-label="t('imageLabel.edit')"
+          :title="t('imageLabel.edit')"
+          @click="nameDialog?.open(record)"
+        >
+          <Icon name="edit" :size="16" />
+        </button>
       </div>
       <div class="context-actions">
         <button class="text-button" @click="workspace?.reset()">
@@ -450,6 +467,7 @@ async function download() {
         </button>
       </div>
     </div>
+    <AnalysisNameDialog ref="nameDialog" />
     <BatchQueue />
     <CardWorkspace ref="workspace" :mode="interactive ? 'wetting' : 'standard'">
       <template #image>
@@ -519,13 +537,13 @@ async function download() {
             <img
               v-if="completed && record && !interactive"
               :src="imageUrl(record, imageKind)"
-              :alt="record.name"
+              :alt="displayName"
               @click="modal?.showModal()"
             />
             <div v-else-if="!completed && busy" class="processing-state">
               <span class="spinner large-spinner"></span>
               <h3>{{ t("stages." + (record?.stage || "uploading")) }}</h3>
-              <p>{{ state.filename || record?.name }}</p>
+              <p>{{ displayName }}</p>
               <div class="activity-line"></div>
             </div>
             <div v-else-if="record?.status === 'failed'" class="empty-state">
@@ -784,7 +802,7 @@ async function download() {
       ><img
         v-if="completed && record"
         :src="imageUrl(record, imageKind)"
-        :alt="record.name"
+        :alt="displayName"
       />
     </dialog>
   </div>

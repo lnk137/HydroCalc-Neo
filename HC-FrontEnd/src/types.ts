@@ -33,6 +33,7 @@ export interface Analysis {
   effective_method?: "hsv" | "binary";
   id: string;
   name: string;
+  label?: string;
   created_at: string;
   status: "queued" | "running" | "completed" | "failed";
   stage: string;

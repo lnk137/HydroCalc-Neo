@@ -13,6 +13,7 @@ const {
 } = require("./settings.cjs");
 const { exportFile } = require("./exports.cjs");
 const { exportBatch } = require("./exports.cjs");
+const { validateLabel } = require("./analysis-name.cjs");
 const { randomUUID } = require("node:crypto");
 
 async function readJson(request, maximum = 16000) {
@@ -35,7 +36,7 @@ function readUpload(request) {
       preservePath: true,
       limits: {
         files: 1,
-        fields: 1,
+        fields: 2,
         fileSize: 20 * 1024 * 1024,
         fieldSize: 16000,
       },
@@ -43,6 +44,7 @@ function readUpload(request) {
     const chunks = [];
     let filename = "";
     let settings;
+    let label;
     let truncated = false;
     parser.on("file", (name, file, info) => {
       if (name !== "file") {
@@ -59,6 +61,7 @@ function readUpload(request) {
     });
     parser.on("field", (name, value, info) => {
       if (name === "settings") settings = value;
+      if (name === "label") label = value;
       if (info.valueTruncated) truncated = true;
     });
     parser.on("filesLimit", () => {
@@ -83,6 +86,7 @@ function readUpload(request) {
             .join("/")
             .slice(0, 300),
           settings: settings ? validateSettings(JSON.parse(settings)) : null,
+          label: label === undefined ? "" : validateLabel(label),
         });
       } catch (error) {
         reject(error);
@@ -148,6 +152,7 @@ async function createService(options) {
           upload.content,
           upload.name,
           upload.settings || settings,
+          upload.label,
         );
         return json(response, record, 202);
       }
@@ -181,6 +186,13 @@ async function createService(options) {
       );
       if (match) {
         const [, id, section, kind] = match;
+        if (!section && request.method === "PUT") {
+          // 标签与导入文件名分别保存，重命名无需重新分析。
+          const body = await readJson(request);
+          const label = validateLabel(body?.label);
+          const updated = repository.rename(id, label);
+          return json(response, updated);
+        }
         if (!section && request.method === "DELETE") {
           repository.delete(id);
           response.writeHead(204);
@@ -205,9 +217,16 @@ async function createService(options) {
           "Content-Type": file.type,
           "Cache-Control": "no-store",
         };
-        if (section === "export")
+        if (section === "export") {
+          // 使用 UTF-8 文件名保留中文标签，ASCII 回退兼容旧下载客户端。
+          const filename = file.filename.replace(/[^\x20-\x7e]/g, "_");
+          const encoded = encodeURIComponent(file.filename);
+          const utf8 = encoded.replace(/['()*]/g, (character) =>
+            "%" + character.charCodeAt(0).toString(16).toUpperCase(),
+          );
           headers["Content-Disposition"] =
-            `attachment; filename="${file.filename}"`;
+            `attachment; filename="${filename}"; filename*=UTF-8''${utf8}`;
+        }
         response.writeHead(200, headers);
         return response.end(file.content);
       }

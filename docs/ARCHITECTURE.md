@@ -37,6 +37,8 @@ HydroCalc 启动时继续使用系统应用数据目录下的 `hydrocalc` 子目
 
 SQLite 使用 WAL，版本由 `PRAGMA user_version` 管理。记录保存名称、时间、状态、参数快照、指标、曲线及颜色统计。历史列表不加载整条曲线。
 
+图片标签保存在记录的可选 `label` 字段，`name` 保存导入文件名。已结束的记录可编辑标签，调整湿润层深度生成的新记录沿用标签。单项指标 CSV 和批量汇总用 `image_name` 写出实际显示名称，批量 CSV 的 `filename` 仍用于追溯导入文件。
+
 Excel 使用 Node worker thread 逐行写出，ZIP 批量导出流式写入磁盘。批量包附 `summary.csv`，每张图片使用带序号的独立目录，避免同名覆盖。原始输入不会被编辑或删除。
 
 ## 语言

@@ -986,6 +986,9 @@ dd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.record-actions .icon-button + .icon-button {
+  margin-left: 4px;
+}
 .record-status {
   color: var(--secondary);
   font-size: 10px;

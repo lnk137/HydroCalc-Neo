@@ -59,6 +59,21 @@ class Repository {
     return JSON.parse(row.record);
   }
 
+  rename(identifier, label) {
+    // 工作进程会持续写入进行中的记录。结束后才允许编辑其 SQLite 标签。
+    const record = this.get(identifier);
+    if (["queued", "running"].includes(record.status))
+      throw new Error("errors.renameRunning");
+
+    // 只更新展示元数据，现有指标、参数和导入文件名都留在原记录中。
+    if (label) record.label = label;
+    else delete record.label;
+    this.put(record);
+    return {
+      label: record.label || "",
+    };
+  }
+
   history(complete = false) {
     const rows = this.list.all();
     return rows.map((row) => {
@@ -68,6 +83,7 @@ class Repository {
       return {
         id: record.id,
         name: record.name,
+        label: record.label,
         created_at: record.created_at,
         status: record.status,
         stage: record.stage,

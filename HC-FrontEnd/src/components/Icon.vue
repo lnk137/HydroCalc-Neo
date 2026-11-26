@@ -26,6 +26,7 @@ const paths: Record<string, string> = {
   info: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18 M12 11v6 M12 7h.01",
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   chart: "M4 3v17h17 M7 14l4-5 4 3 5-7",
+  edit: "M13 6l5 5 M5 15L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19l-5 1z",
   reset: "M3 11a9 9 0 1 1 3 8 M3 4v7h7",
 };
 </script>

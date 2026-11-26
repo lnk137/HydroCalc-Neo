@@ -3,6 +3,7 @@ import { computed } from "vue";
 import Icon from "./Icon.vue";
 import { t } from "../i18n";
 import {
+  analysisName,
   cancelWaiting,
   exportBatch,
   format,
@@ -10,6 +11,7 @@ import {
   selectAnalysis,
   state,
 } from "../state";
+import type { BatchItem } from "../types";
 
 const finished = computed(
   () =>
@@ -23,6 +25,16 @@ const failed = computed(
 const completed = computed(
   () => state.batch.filter((item) => item.status === "completed").length,
 );
+const records = computed(() => {
+  // 批次仍按任务 ID 找名称，改名和同名导入都不会改变图片的对应关系。
+  return new Map(state.history.map((record) => [record.id, record]));
+});
+function itemName(item: BatchItem) {
+  const record = records.value.get(item.id || "");
+  return record
+    ? analysisName(record)
+    : item.file.webkitRelativePath || item.file.name;
+}
 </script>
 
 <template>
@@ -88,7 +100,7 @@ const completed = computed(
           "
           :size="15"
         /><span class="batch-filename">{{
-          item.file.webkitRelativePath || item.file.name
+          itemName(item)
         }}</span
         ><span class="batch-metric" v-if="item.status === 'completed'"
           >{{ format(item.metrics?.stained_ratio) }}%</span

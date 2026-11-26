@@ -15,7 +15,6 @@ export const state = reactive({
   saving: false,
   settingsError: "",
   exporting: false,
-  filename: "",
   batch: [] as BatchItem[],
   batchExpanded: true,
   batchSettings: null as Settings | null,
@@ -23,6 +22,7 @@ export const state = reactive({
 
 let noticeTimer: ReturnType<typeof setTimeout>;
 let pollGeneration = 0;
+let historyGeneration = 0;
 export const dirty = computed(
   () => JSON.stringify(state.settings) !== JSON.stringify(state.draft),
 );
@@ -95,7 +95,34 @@ export async function initialize() {
 }
 
 export async function refreshHistory() {
-  state.history = await request<Analysis[]>("/analyses");
+  // 重命名后发起的新查询优先，避免之前的刷新把旧标签写回列表。
+  const generation = ++historyGeneration;
+  const history = await request<Analysis[]>("/analyses");
+  if (generation === historyGeneration) state.history = history;
+}
+
+export function analysisName(record: Analysis) {
+  // 未添加标签的记录（包括旧数据库记录）继续显示导入名称。
+  return record.label || record.name;
+}
+
+export async function renameAnalysis(identifier: string, label: string) {
+  // 编辑同一条历史的展示名称，无需读取曲线或重新运行分析。
+  const result = await request<{ label: string }>(`/analyses/${identifier}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      label,
+    }),
+  });
+
+  // 同步详情和当前列表，再用最新历史替换可能仍在进行的旧查询。
+  const entry = state.history.find((record) => record.id === identifier);
+  if (entry) entry.label = result.label;
+  if (state.active?.id === identifier) state.active.label = result.label;
+  refreshHistory().catch(report);
 }
 
 let saveTimer: ReturnType<typeof setTimeout>;
@@ -169,13 +196,14 @@ export async function selectAnalysis(identifier: string) {
 
 let nextBatchKey = 0;
 
-async function submitAnalysis(file: File, settings: Settings) {
+async function submitAnalysis(file: File, settings: Settings, label?: string) {
   // 复用图片导入契约，将原图和本次计算参数作为一条任务提交。
   if (file.size > 20 * 1024 * 1024) throw new Error("errors.imageSize");
   const body = new FormData();
   const filename = file.webkitRelativePath || file.name;
   body.append("file", file, filename);
   body.append("settings", JSON.stringify(settings));
+  if (label) body.append("label", label);
   return request<Analysis>("/analyses", {
     method: "POST",
     body,
@@ -200,7 +228,7 @@ export async function analyzeAtDepth(original: Analysis, depth: number) {
       ...original.settings,
       planned_wetting_depth_cm: depth,
     };
-    let result = await submitAnalysis(file, settings);
+    let result = await submitAnalysis(file, settings, original.label);
 
     // 保留当前图像与预览，直到新结果可读。失败结果留在历史，界面保留原结果。
     while (result.status !== "completed" && result.status !== "failed") {

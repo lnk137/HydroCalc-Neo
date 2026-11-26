@@ -85,6 +85,30 @@ test("full API upload, settings, XLSX, ZIP and deletion", async () => {
     const metricsCsv = await metricsResponse.text();
     assert.ok(metricsCsv.includes("a_root,8000"));
     assert.ok(metricsCsv.includes("es_percent,100"));
+    assert.ok(metricsCsv.includes('image_name,"中文 土壤.ppm"'));
+
+    // 修改标签后检查原文件名、分析指标和导出数据的对应关系。
+    const recordUrl = `${url}/api/analyses/${record.id}`;
+    const label = 'NT-1（免耕）, "A"';
+    const renamed = await fetch(recordUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        label,
+      }),
+    });
+    assert.equal(renamed.status, 200);
+    const updated = await (await fetch(recordUrl)).json();
+    assert.equal(updated.name, record.name);
+    assert.equal(updated.label, label);
+    assert.deepEqual(updated.metrics, record.metrics);
+    assert.equal(service.repository.history()[0].label, label);
+    const labeledMetrics = await fetch(recordUrl + "/export/metrics");
+    const disposition = labeledMetrics.headers.get("content-disposition");
+    assert.match(disposition, /filename\*=UTF-8''hydrocalc-NT-1.*%E5%85%8D%E8%80%95/);
+    const labeledCsv = await labeledMetrics.text();
+    assert.ok(labeledCsv.includes('image_name,"NT-1（免耕）, ""A"""'));
+
     const batchTarget = path.join(directory, "batch.zip");
     await exportBatch(service.repository, [record.id], batchTarget);
     const batchFiles = unzipSync(fs.readFileSync(batchTarget));
@@ -93,6 +117,7 @@ test("full API upload, settings, XLSX, ZIP and deletion", async () => {
       summary.includes("rdpr_percent,ea_percent,es_percent,a_root,a_tot"),
     );
     assert.ok(summary.includes(",ok,"));
+    assert.ok(summary.includes('"NT-1（免耕）, ""A"""'));
 
     // 真实读取 Excel 单元格，验证导出没有混入参考线颜色。
     const matrixResponse = await fetch(
@@ -117,6 +142,7 @@ test("full API upload, settings, XLSX, ZIP and deletion", async () => {
     assert.ok(files["profile.csv"]);
     assert.ok(files["matrix.csv"]);
     const metadata = JSON.parse(Buffer.from(files["result.json"]).toString());
+    assert.equal(metadata.label, label);
     assert.equal(metadata.settings.soil_width_cm, 50);
     assert.deepEqual(metadata.metrics, record.metrics);
     assert.equal(metadata.root_zone.total_scope, "full_profile");
@@ -125,6 +151,17 @@ test("full API upload, settings, XLSX, ZIP and deletion", async () => {
     );
     assert.equal(wettingResponse.status, 200);
     assert.equal(wettingResponse.headers.get("content-type"), "image/png");
+
+    // 清空标签后，详情和导出的名称重新使用原文件名。
+    const reset = await fetch(recordUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        label: " ",
+      }),
+    });
+    assert.equal(reset.status, 200);
+    assert.equal(service.repository.get(record.id).label, undefined);
 
     // 旧历史缺少根区数据时照常导出，新增汇总列留空并明确 not_computed。
     const legacy = structuredClone(record);

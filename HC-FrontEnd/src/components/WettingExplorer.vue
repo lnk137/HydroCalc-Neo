@@ -8,7 +8,7 @@ import {
   watch,
 } from "vue";
 import type { Analysis } from "../types";
-import { format, imageUrl, report } from "../state";
+import { analysisName, format, imageUrl, report } from "../state";
 import { t } from "../i18n";
 import { wettingProfile } from "../wetting";
 
@@ -21,6 +21,7 @@ const emit = defineEmits<{
   commitDepth: [depth: number];
 }>();
 const drawing = ref<SVGSVGElement>();
+const displayName = computed(() => analysisName(props.record));
 // 卡片尺寸变化只更新绘图几何，掩膜不重新解码，拖动深度不重新计算整条曲线。
 const exporting = ref(false);
 const plotHeight = ref(430);
@@ -369,8 +370,14 @@ defineExpose({
       style="font-family: inherit; touch-action: pan-x"
     >
       <rect class="figure-only" width="1000" height="760" fill="#fff" />
-      <text class="figure-only" x="70" y="30" font-size="17" fill="#303238">
-        {{ record.name }}
+      <text
+        class="figure-only"
+        x="70"
+        y="30"
+        :font-size="Math.min(17, 850 / displayName.length)"
+        fill="#303238"
+      >
+        {{ displayName }}
       </text>
       <text x="70" y="56" font-size="12" fill="#777a82">
         {{ t("explorer.depth") }} / cm
