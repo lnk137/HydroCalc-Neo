@@ -17,12 +17,12 @@
 | 指标 | 实现 |
 | --- | --- |
 | 染色面积 | `N × L × D / (W × H)` |
-| 染色面积比 | `100 × N / (W × H)` |
-| 基质流深度 | 起始深度后首个 `r(y) ≤ matrix_threshold` 的行号乘单行高度；没有此行则为整个剖面高度 |
-| 优先流百分数 | 基质流边界以下实际染色像素数 / 全部染色像素数 ×100 |
-| 优先染色面积比 | 基质流边界以下实际染色像素数 / 全部像素数 ×100 |
-| 最大染色深度 | `r(y) ≥ depth_threshold` 的最深一行下边界的物理深度 |
-| 长度指数 | `100 × Σ abs(r(y) − r(y−1))` |
+| 染色覆盖率（Dye Coverage） | `100 × N / (W × H)` |
+| 均匀流深度（Uniform Flow Depth） | 起始深度后首个 `r(y) ≤ matrix_threshold` 的行号乘单行高度；没有此行则为整个剖面高度 |
+| 优先流比例（Preferential Flow Fraction） | 均匀流边界以下实际染色像素数 / 全部染色像素数 ×100 |
+| 优先流通道染色覆盖率（Dye Coverage of Preferential Pathway） | 均匀流边界以下实际染色像素数 / 全部像素数 ×100 |
+| 最大染色深度（Maximum Stained Depth） | `r(y) ≥ depth_threshold` 的最深一行下边界的物理深度 |
+| 长度指数（Length Index） | `100 × Σ abs(r(y) − r(y−1))` |
 
 默认基质阈值 0.8、最大深度阈值 0.005。长度指数可以超过 100，不是百分比。全空白图七项指标均为零；全染色图的基质流深度和最大深度等于整个剖面高度，优先流百分数为零。
 
@@ -41,6 +41,8 @@
 | `rdpr_percent` | `100 × (1 − A_root / A_tot)`，计划湿润层以下染色占总染色的百分比 |
 | `ea_percent` | `100 × A_root / A_tot`，计划湿润层内染色占总染色的百分比 |
 | `es_percent` | `A_root / N_root`，计划湿润层内平均 DC 百分数 |
+
+论文中的三项根区指标分别为 Root-zone Deep Percolation Loss Rate (RDPR)、Irrigation Efficiency (Ea) 和 Effective Water Storage Rate in the Root Zone (Es)。
 
 500 行、50 cm、Zr=40 cm 时，有效湿润层数为 400，与此前默认结果一致。80 cm 剖面、100 行、Zr=60 cm 时，有效湿润层数为 75，最后 25 行属于计划湿润层以下区域。50 cm 以下的已拍摄土层也参与全剖面总量。
 
