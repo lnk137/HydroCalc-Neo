@@ -87,6 +87,22 @@ async function run() {
     );
     assert.equal(background, "#f4f4f5");
     console.log("Desktop startup and neutral background passed");
+
+    // 中文导航与页面标题使用同一个本地化名称，再返回分析页继续桌面回归。
+    const navigation = page.locator("nav");
+    await navigation.getByRole("button", {
+      name: "处理对比",
+      exact: true,
+    }).click();
+    await page.getByRole("heading", {
+      name: "处理对比",
+      exact: true,
+    }).waitFor();
+    await navigation.getByRole("button", {
+      name: "图像分析",
+      exact: true,
+    }).click();
+
     // 原生窗口尺寸回归：不使用页面视口模拟，工具栏与指标必须留在真实可见宽度内。
     const nativeWindow = await application.browserWindow(page);
     for (const width of [900, 1000, 1280]) {
